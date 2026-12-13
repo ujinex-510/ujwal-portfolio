@@ -71,7 +71,7 @@
       <a href="#wardrobe" class="nav-btn">01 WARDROBE</a>
       <a href="#dossier" class="nav-btn">02 DOSSIER</a>
       <a href="#hackathons" class="nav-btn">03 HACKATHONS</a>
-      <a href="#linkedin-gallery" class="nav-btn">04 LINKEDIN</a>
+      <a href="#gallery" class="nav-btn">04 GALLERY</a>
       <a href="#contact" class="nav-btn">05 CONTACT</a>
       <button type="button" id="owner-open-btn" class="nav-btn nav-owner">🔒 OWNER</button>
     </nav>
@@ -200,7 +200,7 @@
     <a href="#wardrobe" class="rail-btn">RACK</a>
     <a href="#dossier" class="rail-btn">DOSSIER</a>
     <a href="#hackathons" class="rail-btn">HACK</a>
-    <a href="#linkedin-gallery" class="rail-btn">FEED</a>
+    <a href="#gallery" class="rail-btn">GALLERY</a>
     <button type="button" id="mobile-owner-btn" class="rail-btn">🔒 EDIT</button>
   </nav>
 
@@ -221,7 +221,6 @@
           </div>
           <div class="filter-bar" id="wardrobe-filters" role="group" aria-label="Filter wardrobe rack">
             <button type="button" class="filter-btn is-active" data-wfilter="ALL">ALL</button>
-            <button type="button" class="filter-btn" data-wfilter="APPAREL">APPAREL</button>
             <button type="button" class="filter-btn" data-wfilter="STACK">STACK</button>
             <button type="button" class="filter-btn" data-wfilter="BUILDS">BUILDS</button>
             <button type="button" class="filter-btn" data-wfilter="FIELD">FIELD</button>
@@ -232,7 +231,7 @@
         <div class="wardrobe-rack-wrap">
           <div class="rack-rail" aria-hidden="true">
             <span class="rack-rail-label">RAIL // SYS.01-ARCHIVE</span>
-            <span class="rack-rail-end">LOADOUT: 06 UNITS</span>
+            <span class="rack-rail-end" id="rack-count-label">LOADOUT: 05 UNITS</span>
           </div>
           <div class="wardrobe-rack" id="wardrobe-rack">
             <!-- Rendered dynamically by app.js -->
@@ -301,31 +300,55 @@
       </div>
     </section>
 
-    <!-- SECTION 05: LINKEDIN DISPATCH GALLERY -->
-    <section id="linkedin-gallery" class="port-section alt-surface">
+    <!-- SECTION 05: MEMORY & LINKEDIN GALLERY -->
+    <section id="gallery" class="port-section alt-surface">
       <div class="section-shell">
         <div class="section-head">
           <div>
-            <div class="sec-kicker">04 // SOCIAL DISPATCH FEED</div>
-            <h2 class="sec-title">LinkedIn Post Gallery</h2>
+            <div class="sec-kicker">04 // MEMORIES &amp; LINKEDIN BRIDGE</div>
+            <h2 class="sec-title">Gallery</h2>
             <p class="sec-lead">
-              Curated visual gallery of LinkedIn dispatches, milestone announcements, and build logs. Use the Owner Studio to publish new posts with images or URLs.
+              A curated space for memorable moments, milestone snapshots, and LinkedIn posts. Unlock the Owner Studio with your passcode to upload new memories or embed LinkedIn posts directly.
             </p>
           </div>
           <div class="gallery-controls">
-            <div class="filter-bar" id="gallery-filters" role="group" aria-label="Filter LinkedIn gallery">
+            <div class="filter-bar" id="gallery-filters" role="group" aria-label="Filter gallery">
               <button type="button" class="filter-btn is-active" data-gfilter="ALL">ALL</button>
+              <button type="button" class="filter-btn" data-gfilter="MEMORIES">MEMORIES</button>
               <button type="button" class="filter-btn" data-gfilter="HACKATHONS">HACKATHONS</button>
               <button type="button" class="filter-btn" data-gfilter="PROJECTS">PROJECTS</button>
               <button type="button" class="filter-btn" data-gfilter="CERTIFICATIONS">CERTS</button>
             </div>
-            <button type="button" class="sec-owner-shortcut" data-open-owner="linkedin">
-              + POST TO GALLERY 🔒
+            <button type="button" class="sec-owner-shortcut" data-open-owner="gallery">
+              + POST MEMORY 🔒
             </button>
           </div>
         </div>
 
-        <div class="linkedin-grid" id="linkedin-list"></div>
+        <!-- LinkedIn Live Profile & Auto-Sync Bar -->
+        <div class="linkedin-bridge-bar">
+          <div class="bridge-info">
+            <span class="bridge-tag">LINKEDIN // CONNECTED</span>
+            <span class="bridge-text" id="linkedin-sync-status">
+              Linked to <strong>linkedin.com/in/ujjwal-sinha-803a1a428</strong> — embed posts via URL or attach an automated JSON feed in Owner Studio.
+            </span>
+          </div>
+          <div class="bridge-actions">
+            <a
+              href="https://www.linkedin.com/in/ujjwal-sinha-803a1a428/recent-activity/all/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary"
+            >
+              LIVE LINKEDIN FEED ↗
+            </a>
+            <button type="button" class="btn-ghost" data-open-owner="sync">
+              SYNC SETTINGS 🔒
+            </button>
+          </div>
+        </div>
+
+        <div class="linkedin-grid" id="gallery-list"></div>
       </div>
     </section>
 
@@ -434,11 +457,11 @@
         </div>
 
         <div class="cms-tabs" role="tablist">
-          <button type="button" class="spec-tab is-active" data-cms-tab="hackathons">+ HACKATHONS</button>
+          <button type="button" class="spec-tab is-active" data-cms-tab="gallery">+ MEMORY / GALLERY</button>
+          <button type="button" class="spec-tab" data-cms-tab="hackathons">+ HACKATHONS</button>
           <button type="button" class="spec-tab" data-cms-tab="projects">+ PROJECTS</button>
           <button type="button" class="spec-tab" data-cms-tab="certs">+ CERTS</button>
-          <button type="button" class="spec-tab" data-cms-tab="linkedin">+ LINKEDIN POST</button>
-          <button type="button" class="spec-tab" data-cms-tab="security">SECURITY</button>
+          <button type="button" class="spec-tab" data-cms-tab="sync">LINKEDIN SYNC &amp; SECURITY</button>
         </div>
 
         <div id="cms-pane" class="cms-pane"></div>

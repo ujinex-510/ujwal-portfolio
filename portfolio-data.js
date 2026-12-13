@@ -1,6 +1,8 @@
 // Default portfolio dataset — can be permanently updated by exporting portfolio-data.json
 // from the passcode-locked Owner Studio, or edited live in-browser via localStorage.
 window.DEFAULT_PORTFOLIO_DATA = {
+  linkedinProfile: 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/',
+  linkedinSyncUrl: '',
   education: [
     {
       id: 'edu-btech',
@@ -19,19 +21,8 @@ window.DEFAULT_PORTFOLIO_DATA = {
   ],
   wardrobe: [
     {
-      id: 'w-hoodie',
-      code: 'GARMENT // 01',
-      category: 'APPAREL',
-      title: 'Matte Black Hoodie [SYS.01]',
-      subtitle: 'Heavyweight Techwear Pullover',
-      spec: 'Standard uniform shell worn in the Unmask Trail hero. Minimal matte seams, neutral charcoal-black tone (#1B1C1F), zero distraction.',
-      tags: ['TECHWEAR', 'UNIFORM', 'SYS.01'],
-      actionLabel: 'TOGGLE UNMASK ABOVE ↑',
-      actionType: 'unmask'
-    },
-    {
       id: 'w-python',
-      code: 'GARMENT // 02',
+      code: 'GARMENT // 01',
       category: 'STACK',
       title: 'Python Core Runtime',
       subtitle: 'Microsoft Certified · Programming',
@@ -43,7 +34,7 @@ window.DEFAULT_PORTFOLIO_DATA = {
     },
     {
       id: 'w-web',
-      code: 'GARMENT // 03',
+      code: 'GARMENT // 02',
       category: 'STACK',
       title: 'Web Interface Layer',
       subtitle: 'IBM Certified · HTML / CSS / JS',
@@ -55,7 +46,7 @@ window.DEFAULT_PORTFOLIO_DATA = {
     },
     {
       id: 'w-inv',
-      code: 'GARMENT // 04',
+      code: 'GARMENT // 03',
       category: 'BUILDS',
       title: 'Inventory System Rig',
       subtitle: 'Deployed Build · GitHub',
@@ -67,7 +58,7 @@ window.DEFAULT_PORTFOLIO_DATA = {
     },
     {
       id: 'w-agent',
-      code: 'GARMENT // 05',
+      code: 'GARMENT // 04',
       category: 'FIELD',
       title: 'Agentic AI & Cloud Pack',
       subtitle: 'Microsoft AI + AWS BUILDSPRINT',
@@ -79,7 +70,7 @@ window.DEFAULT_PORTFOLIO_DATA = {
     },
     {
       id: 'w-sih',
-      code: 'GARMENT // 06',
+      code: 'GARMENT // 05',
       category: 'FIELD',
       title: 'National SIH Field Kit',
       subtitle: 'Smart India Hackathon',
@@ -143,46 +134,50 @@ window.DEFAULT_PORTFOLIO_DATA = {
       verifyUrl: 'https://coursera.org/verify/ZUFT1XWTUF22'
     }
   ],
-  linkedinPosts: [
+  galleryItems: [
     {
-      id: 'li-sih',
+      id: 'gal-sih',
       category: 'HACKATHONS',
-      date: 'DISPATCH // 01',
+      date: 'MEMORY // 01',
       title: 'National Level Smart India Hackathon',
       excerpt: 'Representing Rungta International Skills University in the National Level Smart India Hackathon — collaborating on structured problem solving and rapid prototyping.',
-      tags: ['#SmartIndiaHackathon', '#SIH', '#ComputerScience'],
+      tags: ['#SmartIndiaHackathon', '#SIH', '#Memory'],
       image: '',
+      embedUrl: '',
       postUrl: 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/'
     },
     {
-      id: 'li-agentic',
+      id: 'gal-agentic',
       category: 'HACKATHONS',
-      date: 'DISPATCH // 02',
+      date: 'MEMORY // 02',
       title: 'Microsoft Agentic AI & AWS BUILDSPRINT',
-      excerpt: 'Building and shipping across two intensive developer sprints: exploring autonomous multi-step workflows in Microsoft Agentic AI and cloud architectures in AWS BUILDSPRINT.',
+      excerpt: 'Building across two intensive developer sprints: exploring autonomous multi-step workflows in Microsoft Agentic AI and cloud architectures in AWS BUILDSPRINT.',
       tags: ['#AgenticAI', '#AWSBuildSprint', '#Hackathon'],
       image: '',
+      embedUrl: '',
       postUrl: 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/'
     },
     {
-      id: 'li-certs',
+      id: 'gal-certs',
       category: 'CERTIFICATIONS',
-      date: 'DISPATCH // 03',
+      date: 'MEMORY // 03',
       title: 'IBM Web Dev & Microsoft Python Certified',
-      excerpt: 'Completed Introduction to HTML, CSS, & JavaScript (IBM) and Python Programming Fundamentals (Microsoft) on Coursera — strengthening full-stack and Python foundations.',
-      tags: ['#IBM', '#Microsoft', '#Python', '#WebDevelopment'],
+      excerpt: 'Completed Introduction to HTML, CSS, & JavaScript (IBM) and Python Programming Fundamentals (Microsoft) on Coursera.',
+      tags: ['#IBM', '#Microsoft', '#Python', '#WebDev'],
       image: 'assets/cert-ibm-webdev.jpg',
+      embedUrl: '',
       postUrl: 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/'
     },
     {
-      id: 'li-inv',
+      id: 'gal-inv',
       category: 'PROJECTS',
-      date: 'DISPATCH // 04',
-      title: 'Inventory Management System Live on GitHub',
-      excerpt: 'Deployed my Inventory Management System project on GitHub (ujinex-510). More full-stack and AI-driven builds are actively in the pipeline.',
+      date: 'MEMORY // 04',
+      title: 'Inventory Management System Deployed',
+      excerpt: 'Shipped my Inventory Management System project on GitHub (ujinex-510). Unlock the Owner Studio with your passcode to add new photos, memories, or LinkedIn post embeds here.',
       tags: ['#GitHub', '#InventorySystem', '#BuildInPublic'],
       image: '',
-      postUrl: 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/'
+      embedUrl: '',
+      postUrl: 'https://github.com/ujinex-510/01_Inventory-Management-System_RU-26-00109_1O_Ujwal-Kumar-Sinha'
     }
   ]
 };

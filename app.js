@@ -2,7 +2,7 @@
   'use strict';
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const STORAGE_KEY = 'ujwal_portfolio_v1';
+  const STORAGE_KEY = 'ujwal_portfolio_v2';
   const PASS_HASH_KEY = 'ujwal_owner_hash_v1';
   // Default SHA-256 of "UJINEX-510"
   const DEFAULT_PASS_HASH = '361b723911e7ea8492e13856e71151c751889b910835a202989e081cee528e0a';
@@ -41,9 +41,65 @@
         if (json && typeof json === 'object') {
           portfolioData = { ...cloneDefault(), ...json };
           renderAllSections();
+          syncLinkedInFeed();
         }
       })
       .catch(() => {});
+  } else {
+    setTimeout(syncLinkedInFeed, 50);
+  }
+
+  function toLinkedInEmbedUrl(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (val.includes('linkedin.com/embed/feed/update/')) return val;
+    const urnMatch = val.match(/urn:li:(activity|share|ugcPost):\d+/i);
+    if (urnMatch) return `https://www.linkedin.com/embed/feed/update/${urnMatch[0]}`;
+    const actMatch = val.match(/activity[:-](\d{10,})/i);
+    if (actMatch) return `https://www.linkedin.com/embed/feed/update/urn:li:activity:${actMatch[1]}`;
+    return '';
+  }
+
+  function syncLinkedInFeed() {
+    const syncUrl = String(portfolioData.linkedinSyncUrl || '').trim();
+    const statusEl = document.getElementById('linkedin-sync-status');
+    if (!syncUrl) {
+      if (statusEl) {
+        statusEl.innerHTML = 'Linked to <strong>linkedin.com/in/ujjwal-sinha-803a1a428</strong> — paste any LinkedIn post URL in Owner Studio to embed it live, or connect an automated JSON feed in Sync Settings.';
+      }
+      return;
+    }
+    if (statusEl) statusEl.textContent = 'Syncing LinkedIn feed...';
+    fetch(syncUrl)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((feed) => {
+        const rows = Array.isArray(feed) ? feed : (Array.isArray(feed?.items) ? feed.items : []);
+        if (!rows.length) return;
+        const existingUrls = new Set(portfolioData.galleryItems.map((x) => x.postUrl));
+        let added = 0;
+        rows.forEach((item, i) => {
+          const postUrl = item.url || item.link || item.postUrl || '';
+          if (!postUrl || existingUrls.has(postUrl)) return;
+          existingUrls.add(postUrl);
+          portfolioData.galleryItems.unshift({
+            id: 'sync-' + Date.now() + '-' + i,
+            category: 'MEMORIES',
+            date: item.date || item.pubDate || 'LINKEDIN SYNC',
+            title: item.title || 'LinkedIn Update',
+            excerpt: item.excerpt || item.description || item.content || '',
+            tags: Array.isArray(item.tags) ? item.tags : ['#LinkedIn'],
+            image: item.image || item.thumbnail || '',
+            embedUrl: toLinkedInEmbedUrl(postUrl),
+            postUrl
+          });
+          added++;
+        });
+        if (added > 0) saveData();
+        if (statusEl) statusEl.textContent = `Auto-sync active (${rows.length} feed items checked, ${added} new).`;
+      })
+      .catch(() => {
+        if (statusEl) statusEl.textContent = 'Auto-sync feed could not be reached from this browser (check CORS/URL in Sync Settings).';
+      });
   }
 
   function saveData() {
@@ -502,10 +558,10 @@
   }
 
   // -------------------------------------------------------
-  // 6. DYNAMIC SECTION RENDERERS (WARDROBE, DOSSIER, HACKS, LINKEDIN)
+  // 6. DYNAMIC SECTION RENDERERS (WARDROBE, DOSSIER, HACKS, GALLERY)
   // -------------------------------------------------------
   let activeWardrobeFilter = 'ALL';
-  let activeWardrobeId = 'w-hoodie';
+  let activeWardrobeId = 'w-python';
   let activeGalleryFilter = 'ALL';
 
   function renderAllSections() {
@@ -513,7 +569,7 @@
     renderWardrobe();
     renderDossier();
     renderHackathons();
-    renderLinkedInGallery();
+    renderGallery();
     if (activeModule) openModule(activeModule);
   }
 
@@ -529,11 +585,15 @@
   function renderWardrobe() {
     const rack = document.getElementById('wardrobe-rack');
     const inspector = document.getElementById('wardrobe-inspector');
+    const rackCount = document.getElementById('rack-count-label');
     if (!rack || !inspector) return;
 
     const items = portfolioData.wardrobe.filter(
       (g) => activeWardrobeFilter === 'ALL' || g.category === activeWardrobeFilter
     );
+    if (rackCount) {
+      rackCount.textContent = `LOADOUT: ${String(items.length).padStart(2, '0')} UNITS`;
+    }
 
     if (!items.some((g) => g.id === activeWardrobeId) && items.length) {
       activeWardrobeId = items[0].id;
@@ -711,56 +771,66 @@
     `).join('');
   }
 
-  function renderLinkedInGallery() {
-    const list = document.getElementById('linkedin-list');
+  function renderGallery() {
+    const list = document.getElementById('gallery-list');
     if (!list) return;
 
-    const posts = portfolioData.linkedinPosts.filter(
+    const items = portfolioData.galleryItems || portfolioData.linkedinPosts || [];
+    const posts = items.filter(
       (p) => activeGalleryFilter === 'ALL' || p.category === activeGalleryFilter
     );
 
-    list.innerHTML = posts.map((p) => `
-      <article class="li-card">
-        <div class="li-media">
-          ${p.image ? `
-            <img
-              src="${esc(p.image)}"
-              alt="${esc(p.title)}"
-              data-lb-img="${esc(p.image)}"
-              data-lb-title="${esc(p.title)}"
-              data-lb-sub="LINKEDIN DISPATCH · ${esc(p.date)}"
-              data-lb-url="${esc(p.postUrl || 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/')}"
-            >
-          ` : `
-            <div class="li-media-placeholder">
-              <span class="li-media-kicker">LINKEDIN // ${esc(p.category)}</span>
-              <span class="li-media-mark">UJWAL // FEED</span>
+    list.innerHTML = posts.map((p) => {
+      const embedSrc = p.embedUrl || toLinkedInEmbedUrl(p.postUrl);
+      let mediaHtml = '';
+      if (embedSrc) {
+        mediaHtml = `<iframe class="li-embed-frame" src="${esc(embedSrc)}" title="${esc(p.title)}" loading="lazy" allowfullscreen></iframe>`;
+      } else if (p.image) {
+        mediaHtml = `
+          <img
+            src="${esc(p.image)}"
+            alt="${esc(p.title)}"
+            data-lb-img="${esc(p.image)}"
+            data-lb-title="${esc(p.title)}"
+            data-lb-sub="GALLERY · ${esc(p.date)}"
+            data-lb-url="${esc(p.postUrl || 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/')}"
+          >
+        `;
+      } else {
+        mediaHtml = `
+          <div class="li-media-placeholder">
+            <span class="li-media-kicker">GALLERY // ${esc(p.category)}</span>
+            <span class="li-media-mark">UJWAL // MEMORY</span>
+          </div>
+        `;
+      }
+
+      return `
+        <article class="li-card">
+          <div class="li-media">
+            ${mediaHtml}
+          </div>
+          <div class="li-body">
+            <div class="li-top">
+              <span class="li-cat">${esc(p.category)}</span>
+              <span class="li-date">${esc(p.date)}</span>
             </div>
-          `}
-        </div>
-        <div class="li-body">
-          <div class="li-top">
-            <span class="li-cat">${esc(p.category)}</span>
-            <span class="li-date">${esc(p.date)}</span>
+            <h3 class="li-title">${esc(p.title)}</h3>
+            <p class="li-excerpt">${esc(p.excerpt)}</p>
+            <div class="li-tags">
+              ${(p.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}
+            </div>
+            <div class="li-foot">
+              ${p.postUrl ? `
+                <a class="spec-action" href="${esc(p.postUrl)}" target="_blank" rel="noopener noreferrer">
+                  OPEN LINK ↗
+                </a>
+              ` : '<span class="spec-meta">PERSONAL MEMORY</span>'}
+            </div>
           </div>
-          <h3 class="li-title">${esc(p.title)}</h3>
-          <p class="li-excerpt">${esc(p.excerpt)}</p>
-          <div class="li-tags">
-            ${(p.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}
-          </div>
-          <div class="li-foot">
-            <a
-              class="spec-action"
-              href="${esc(p.postUrl || 'https://www.linkedin.com/in/ujjwal-sinha-803a1a428/')}"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              VIEW ON LINKEDIN ↗
-            </a>
-          </div>
-        </div>
-      </article>
-    `).join('');
+        </article>
+      `;
+    }).join('');
 
     wireLightboxTriggers(list);
   }
@@ -769,7 +839,7 @@
     btn.addEventListener('click', () => {
       activeGalleryFilter = btn.dataset.gfilter;
       document.querySelectorAll('[data-gfilter]').forEach((b) => b.classList.toggle('is-active', b === btn));
-      renderLinkedInGallery();
+      renderGallery();
     });
   });
 
@@ -977,7 +1047,7 @@
   const cmsPane = document.getElementById('cms-pane');
 
   let ownerUnlocked = false;
-  let activeCmsTab = 'hackathons';
+  let activeCmsTab = 'gallery';
 
   async function sha256Hex(str) {
     if (window.crypto && window.crypto.subtle) {
@@ -1198,14 +1268,16 @@
         saveData();
         renderCmsTab();
       });
-    } else if (activeCmsTab === 'linkedin') {
+    } else if (activeCmsTab === 'gallery') {
+      const items = portfolioData.galleryItems || [];
       cmsPane.innerHTML = `
-        <form id="cms-add-li" class="cms-form">
+        <form id="cms-add-gal" class="cms-form">
           <div class="cms-grid-2">
-            <div><label class="field-label">POST HEADLINE</label><input class="hud-input" name="title" placeholder="e.g. Built an Agentic Workflow!" required></div>
+            <div><label class="field-label">MEMORY / POST TITLE</label><input class="hud-input" name="title" placeholder="e.g. Winning Moment at Hackathon" required></div>
             <div>
               <label class="field-label">CATEGORY</label>
               <select class="hud-select" name="category">
+                <option value="MEMORIES">MEMORIES</option>
                 <option value="HACKATHONS">HACKATHONS</option>
                 <option value="PROJECTS">PROJECTS</option>
                 <option value="CERTIFICATIONS">CERTIFICATIONS</option>
@@ -1213,26 +1285,26 @@
             </div>
           </div>
           <div class="cms-grid-2">
-            <div><label class="field-label">DATE / DISPATCH LABEL</label><input class="hud-input" name="date" placeholder="e.g. DEC 2026" required></div>
-            <div><label class="field-label">LINKEDIN POST URL</label><input class="hud-input" name="postUrl" placeholder="https://www.linkedin.com/posts/..." required></div>
+            <div><label class="field-label">DATE / LABEL</label><input class="hud-input" name="date" placeholder="e.g. DEC 2026" required></div>
+            <div><label class="field-label">LINKEDIN POST URL (OPTIONAL — AUTO EMBEDS!)</label><input class="hud-input" name="postUrl" placeholder="https://www.linkedin.com/posts/... or feed/update/urn:li:activity:..."></div>
           </div>
-          <div><label class="field-label">POST EXCERPT / SUMMARY</label><textarea class="hud-textarea" name="excerpt" rows="2" placeholder="Paste your LinkedIn post summary..." required></textarea></div>
+          <div><label class="field-label">STORY / MEMORY CAPTION</label><textarea class="hud-textarea" name="excerpt" rows="2" placeholder="Write what made this moment memorable..." required></textarea></div>
           <div class="cms-grid-2">
-            <div><label class="field-label">HASHTAGS (COMMA SEPARATED)</label><input class="hud-input" name="tags" placeholder="#AI, #Python, #Hackathon"></div>
-            <div><label class="field-label">POST SCREENSHOT / IMAGE (OPTIONAL)</label><input class="hud-input" type="file" name="imageFile" accept="image/*"></div>
+            <div><label class="field-label">TAGS (COMMA SEPARATED)</label><input class="hud-input" name="tags" placeholder="#Memory, #Campus, #Hackathon"></div>
+            <div><label class="field-label">UPLOAD PHOTO (OPTIONAL)</label><input class="hud-input" type="file" name="imageFile" accept="image/*"></div>
           </div>
-          <button type="submit" class="btn-red">+ PUBLISH TO LINKEDIN GALLERY</button>
+          <button type="submit" class="btn-red">+ ADD TO GALLERY</button>
         </form>
         <div class="cms-existing">
-          ${portfolioData.linkedinPosts.map((p) => `
+          ${items.map((p) => `
             <div class="cms-item-row">
               <div><strong>${esc(p.title)}</strong> <span class="spec-meta">· ${esc(p.category)}</span></div>
-              <button type="button" class="cms-del-btn" data-del-type="linkedinPosts" data-del-id="${esc(p.id)}">DELETE</button>
+              <button type="button" class="cms-del-btn" data-del-type="galleryItems" data-del-id="${esc(p.id)}">DELETE</button>
             </div>
           `).join('')}
         </div>
       `;
-      document.getElementById('cms-add-li').addEventListener('submit', async (e) => {
+      document.getElementById('cms-add-gal').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
         const file = fd.get('imageFile');
@@ -1244,28 +1316,50 @@
           .map((t) => t.trim())
           .filter(Boolean)
           .map((t) => (t.startsWith('#') ? t : `#${t}`));
-        portfolioData.linkedinPosts.unshift({
-          id: 'li-' + Date.now(),
+        const postUrl = String(fd.get('postUrl') || '').trim();
+        portfolioData.galleryItems.unshift({
+          id: 'gal-' + Date.now(),
           category: fd.get('category'),
           date: fd.get('date'),
           title: fd.get('title'),
           excerpt: fd.get('excerpt'),
           tags,
           image: imgUrl,
-          postUrl: fd.get('postUrl')
+          embedUrl: toLinkedInEmbedUrl(postUrl),
+          postUrl
         });
         saveData();
         renderCmsTab();
       });
-    } else if (activeCmsTab === 'security') {
+    } else if (activeCmsTab === 'sync') {
       cmsPane.innerHTML = `
+        <form id="cms-sync-form" class="cms-form">
+          <div class="spec-kicker">AUTOMATIC LINKEDIN FEED BRIDGE</div>
+          <p class="spec-card-sub">
+            LinkedIn blocks unauthenticated browser scraping of personal profiles. To pull new LinkedIn posts automatically into your Gallery, connect a Make / Zapier / n8n / RSS-to-JSON webhook URL below, OR paste any LinkedIn post URL inside the <strong>+ MEMORY / GALLERY</strong> tab to embed it natively.
+          </p>
+          <div>
+            <label class="field-label">EXTERNAL LINKEDIN JSON FEED URL (CORS-ENABLED)</label>
+            <input class="hud-input" name="syncUrl" value="${esc(portfolioData.linkedinSyncUrl || '')}" placeholder="https://your-feed-endpoint.example/linkedin.json">
+          </div>
+          <button type="submit" class="btn-red">SAVE &amp; SYNC NOW</button>
+        </form>
+        <hr style="border:0;border-top:1px solid rgba(233,234,236,0.12);width:100%;">
         <form id="cms-change-pass" class="cms-form">
+          <div class="spec-kicker">OWNER PASSCODE</div>
           <p class="spec-card-sub">Update your Owner Studio passcode in this browser (stored as a SHA-256 hash).</p>
           <div><label class="field-label">NEW OWNER PASSCODE</label><input class="hud-input" type="password" name="newPass" placeholder="Minimum 6 characters" minlength="6" required></div>
           <button type="submit" class="btn-red">UPDATE PASSCODE</button>
           <p class="auth-hint" id="pass-update-msg"></p>
         </form>
       `;
+      document.getElementById('cms-sync-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        portfolioData.linkedinSyncUrl = String(fd.get('syncUrl') || '').trim();
+        saveData();
+        syncLinkedInFeed();
+      });
       document.getElementById('cms-change-pass').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
