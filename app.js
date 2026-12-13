@@ -5,7 +5,7 @@
   const STORAGE_KEY = 'ujwal_portfolio_v1';
   const PASS_HASH_KEY = 'ujwal_owner_hash_v1';
   // Default SHA-256 of "UJINEX-510"
-  const DEFAULT_PASS_HASH = '12722959d78769f4fd4f223821b6067bd8657f37451b1a6362647e130771f66f';
+  const DEFAULT_PASS_HASH = '361b723911e7ea8492e13856e71151c751889b910835a202989e081cee528e0a';
 
   // -------------------------------------------------------
   // 1. TOPOGRAPHIC CONTOUR BACKGROUND
