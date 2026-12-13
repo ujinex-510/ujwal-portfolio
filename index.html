@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" class="js-anim">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>UJWAL KUMAR SINHA — Portfolio System 01</title>
+  <meta name="description" content="Portfolio of Ujwal Kumar Sinha — B.Tech CSE, Smart India Hackathon, Microsoft Agentic AI, AWS BUILDSPRINT, Inventory Management System. Hover to unmask.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>
+    @font-face {
+      font-family: 'Archivo X';
+      font-style: normal;
+      font-weight: 900;
+      font-stretch: 125%;
+      font-display: block;
+      src: url('https://fonts.gstatic.com/s/archivo/v25/k3k6o8UDI-1M0wlSV9XAw6lQkqWY8Q8EsJaRE-NWIDdgffTTnTRZ9xdp.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 500 600;
+      font-display: swap;
+      src: url('https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'JB Mono';
+      font-style: normal;
+      font-weight: 500 700;
+      font-display: swap;
+      src: url('https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Silk';
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url('https://fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YLNlaw.woff2') format('woff2');
+    }
+  </style>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Opening Black Pixel-Font Loader + Horizontal Slice-Glitch Wipe -->
+  <div id="loader" aria-hidden="true">
+    <div id="loader-slices"></div>
+    <div id="loader-core">
+      <div class="loader-tag">SYS.01 // BIOMETRIC UNMASK</div>
+      <div class="loader-word">UJWAL</div>
+      <div class="loader-bar-wrap">
+        <div id="loader-bar"></div>
+      </div>
+      <div class="loader-meta">
+        <span>LOADING PORTFOLIO FIELD</span>
+        <span id="loader-pct">000%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Top HUD Navigation -->
+  <header id="hud-top">
+    <div class="brand-cluster">
+      <span class="status-dot" aria-hidden="true"></span>
+      <a href="#hero-stage" class="brand-code">UJWAL // SYS.01</a>
+      <button id="mask-toggle" type="button" class="mono-pill" title="Toggle static unmask state">
+        UNMASK: <span id="mask-state-label">TRAIL</span>
+      </button>
+    </div>
+
+    <nav class="hud-nav" aria-label="Portfolio sections">
+      <a href="#wardrobe" class="nav-btn">01 WARDROBE</a>
+      <a href="#dossier" class="nav-btn">02 DOSSIER</a>
+      <a href="#hackathons" class="nav-btn">03 HACKATHONS</a>
+      <a href="#linkedin-gallery" class="nav-btn">04 LINKEDIN</a>
+      <a href="#contact" class="nav-btn">05 CONTACT</a>
+      <button type="button" id="owner-open-btn" class="nav-btn nav-owner">🔒 OWNER</button>
+    </nav>
+  </header>
+
+  <!-- =======================================================
+       SECTION 01: MONS UNMASK TRAIL HERO (100SVH)
+  ======================================================== -->
+  <section id="hero-stage" aria-label="Ujwal Kumar Sinha Interactive Hero">
+    <!-- Topographic Contour Field (3-octave Marching Squares) -->
+    <div id="contour-layer" class="repel" data-repel="10" aria-hidden="true">
+      <img id="contour-img" alt="" decoding="async">
+    </div>
+
+    <!-- Subtle Technical Grid Hairlines -->
+    <div class="hud-guides repel" data-repel="6" aria-hidden="true">
+      <span class="guide-v left"></span>
+      <span class="guide-v right"></span>
+      <span class="guide-h top"></span>
+      <span class="guide-h bottom"></span>
+    </div>
+
+    <!-- Giant Black Wordmark Behind Portrait -->
+    <div id="wordmark-wrap" class="repel" data-repel="22" aria-hidden="true">
+      <div id="wordmark">UJWAL</div>
+    </div>
+
+    <!-- Centered Hoodie Portrait Stage (Anchored, No Repel) -->
+    <div id="portrait-stage" aria-label="Interactive portrait — hover or touch to unmask">
+      <div id="portrait-box">
+        <img
+          id="portrait-fallback"
+          src="assets/ujwal-masked.png"
+          alt="Ujwal Kumar Sinha in black hoodie with smoked visor and mask — move cursor to unmask"
+          draggable="false"
+        >
+        <canvas id="unmask-canvas" aria-hidden="true"></canvas>
+
+        <div id="unmask-hint" aria-hidden="true">
+          <span class="hint-dot"></span>
+          <span>HOVER / TOUCH TO UNMASK</span>
+        </div>
+      </div>
+
+      <!-- Interactive Kit / Portfolio Hotspot Pins -->
+      <div id="hotspots" aria-label="Portfolio dossier quick pins">
+        <button class="hotspot hs-edu repel" data-repel="14" data-panel="profile" type="button" aria-label="Education and Profile">
+          <span class="hs-node"><span class="hs-core"></span></span>
+          <span class="hs-code">01 // EDU</span>
+          <span class="hs-red-tag">B.TECH CSE · 10TH DAV</span>
+        </button>
+
+        <button class="hotspot hs-prj repel" data-repel="16" data-panel="projects" type="button" aria-label="Projects">
+          <span class="hs-node"><span class="hs-core"></span></span>
+          <span class="hs-code">02 // PRJ</span>
+          <span class="hs-red-tag">INVENTORY MGMT SYSTEM</span>
+        </button>
+
+        <button class="hotspot hs-hck repel" data-repel="15" data-panel="hackathons" type="button" aria-label="Hackathons">
+          <span class="hs-node"><span class="hs-core"></span></span>
+          <span class="hs-code">03 // HCK</span>
+          <span class="hs-red-tag">SIH · MSFT AI · AWS</span>
+        </button>
+
+        <button class="hotspot hs-crt repel" data-repel="17" data-panel="certs" type="button" aria-label="Certifications">
+          <span class="hs-node"><span class="hs-core"></span></span>
+          <span class="hs-code">04 // CRT</span>
+          <span class="hs-red-tag">IBM + MICROSOFT CERTS</span>
+        </button>
+
+        <button class="hotspot hs-net repel" data-repel="14" data-panel="contact" type="button" aria-label="Contact and Links">
+          <span class="hs-node"><span class="hs-core"></span></span>
+          <span class="hs-code">05 // NET</span>
+          <span class="hs-red-tag">GITHUB · LINKEDIN · MAIL</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Editorial Hero Block -->
+    <div id="hero-editorial" class="repel" data-repel="16">
+      <p class="eyebrow">B.TECH COMPUTER SCIENCE · RUNGTA INT'L SKILLS UNIVERSITY</p>
+      <h1 class="hero-name">Ujwal Kumar Sinha</h1>
+      <p class="hero-sub">
+        Smart India Hackathon · Microsoft Agentic AI · AWS BUILDSPRINT
+      </p>
+      <div class="hero-actions">
+        <a href="#wardrobe" class="btn-primary">
+          <span>EXPLORE WARDROBE</span>
+          <span class="btn-arrow">↓</span>
+        </a>
+        <a href="https://github.com/ujinex-510" target="_blank" rel="noopener noreferrer" class="btn-ghost">
+          GITHUB ↗
+        </a>
+        <a href="https://www.linkedin.com/in/ujjwal-sinha-803a1a428/" target="_blank" rel="noopener noreferrer" class="btn-ghost">
+          LINKEDIN ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Live Telemetry -->
+    <aside id="hud-telemetry" class="repel" data-repel="14" aria-label="Portfolio telemetry">
+      <div class="tele-row">
+        <span class="tele-k">LOC</span>
+        <span class="tele-v" id="tele-coords">0.00 , 0.00</span>
+      </div>
+      <div class="tele-row">
+        <span class="tele-k">SYS</span>
+        <span class="tele-v" id="tele-status">READY // MASKED</span>
+      </div>
+      <div class="tele-row tele-stats">
+        <button type="button" class="tele-chip" data-panel="hackathons" id="stat-hackathons">3 HACKATHONS</button>
+        <button type="button" class="tele-chip" data-panel="certs" id="stat-certs">2 CERTS</button>
+        <button type="button" class="tele-chip" data-panel="projects" id="stat-projects">1 DEPLOYED</button>
+      </div>
+    </aside>
+
+    <!-- Subtle Scroll Indicator -->
+    <a href="#wardrobe" class="scroll-cue" aria-label="Scroll down to explore wardrobe and portfolio">
+      <span>SCROLL</span>
+      <span class="scroll-line"></span>
+    </a>
+  </section>
+
+  <!-- Mobile Fixed Bottom Section Rail -->
+  <nav id="mobile-rail" aria-label="Mobile quick navigation">
+    <a href="#wardrobe" class="rail-btn">RACK</a>
+    <a href="#dossier" class="rail-btn">DOSSIER</a>
+    <a href="#hackathons" class="rail-btn">HACK</a>
+    <a href="#linkedin-gallery" class="rail-btn">FEED</a>
+    <button type="button" id="mobile-owner-btn" class="rail-btn">🔒 EDIT</button>
+  </nav>
+
+  <!-- =======================================================
+       SCROLLABLE PORTFOLIO ARCHITECTURE
+  ======================================================== -->
+  <main id="scroll-content">
+    <!-- SECTION 02: WARDROBE RACK LAYOUT -->
+    <section id="wardrobe" class="port-section">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <div class="sec-kicker">01 // TECHNICAL WARDROBE RACK</div>
+            <h2 class="sec-title">Modular Kit &amp; Skill Loadout</h2>
+            <p class="sec-lead">
+              Select any garment slot suspended on the rack to inspect technical composition, verified credentials, and deployed builds.
+            </p>
+          </div>
+          <div class="filter-bar" id="wardrobe-filters" role="group" aria-label="Filter wardrobe rack">
+            <button type="button" class="filter-btn is-active" data-wfilter="ALL">ALL</button>
+            <button type="button" class="filter-btn" data-wfilter="APPAREL">APPAREL</button>
+            <button type="button" class="filter-btn" data-wfilter="STACK">STACK</button>
+            <button type="button" class="filter-btn" data-wfilter="BUILDS">BUILDS</button>
+            <button type="button" class="filter-btn" data-wfilter="FIELD">FIELD</button>
+          </div>
+        </div>
+
+        <!-- Suspended Garment Rail -->
+        <div class="wardrobe-rack-wrap">
+          <div class="rack-rail" aria-hidden="true">
+            <span class="rack-rail-label">RAIL // SYS.01-ARCHIVE</span>
+            <span class="rack-rail-end">LOADOUT: 06 UNITS</span>
+          </div>
+          <div class="wardrobe-rack" id="wardrobe-rack">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- Dark #1B1C1F Active Garment Inspector -->
+        <div class="wardrobe-inspector" id="wardrobe-inspector">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: EDUCATION, PROJECTS & CERTIFICATIONS -->
+    <section id="dossier" class="port-section alt-surface">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <div class="sec-kicker">02 // ACADEMIC &amp; BUILD ARCHIVE</div>
+            <h2 class="sec-title">Education, Projects &amp; Certifications</h2>
+          </div>
+          <button type="button" class="sec-owner-shortcut" data-open-owner="projects">
+            + ADD / UPDATE AS OWNER 🔒
+          </button>
+        </div>
+
+        <div class="dossier-grid">
+          <!-- Education Column -->
+          <div class="dossier-col">
+            <div class="col-label">EDUCATION TIMELINE</div>
+            <div class="stack-list" id="education-list"></div>
+          </div>
+
+          <!-- Projects Column -->
+          <div class="dossier-col">
+            <div class="col-label">DEPLOYED PROJECTS</div>
+            <div class="stack-list" id="projects-list"></div>
+          </div>
+        </div>
+
+        <!-- Certifications Vault -->
+        <div class="certs-block">
+          <div class="col-label">VERIFIED CERTIFICATIONS</div>
+          <div class="certs-cards-grid" id="certs-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: HACKATHONS FIELD LOG -->
+    <section id="hackathons" class="port-section">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <div class="sec-kicker">03 // FIELD DEPLOYMENTS</div>
+            <h2 class="sec-title">Hackathons &amp; Sprints</h2>
+            <p class="sec-lead">
+              Rapid engineering, multi-agent AI exploration, and cloud sprint participation across national and global developer ecosystems.
+            </p>
+          </div>
+          <button type="button" class="sec-owner-shortcut" data-open-owner="hackathons">
+            + ADD HACKATHON 🔒
+          </button>
+        </div>
+
+        <div class="hack-grid" id="hackathons-list"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: LINKEDIN DISPATCH GALLERY -->
+    <section id="linkedin-gallery" class="port-section alt-surface">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <div class="sec-kicker">04 // SOCIAL DISPATCH FEED</div>
+            <h2 class="sec-title">LinkedIn Post Gallery</h2>
+            <p class="sec-lead">
+              Curated visual gallery of LinkedIn dispatches, milestone announcements, and build logs. Use the Owner Studio to publish new posts with images or URLs.
+            </p>
+          </div>
+          <div class="gallery-controls">
+            <div class="filter-bar" id="gallery-filters" role="group" aria-label="Filter LinkedIn gallery">
+              <button type="button" class="filter-btn is-active" data-gfilter="ALL">ALL</button>
+              <button type="button" class="filter-btn" data-gfilter="HACKATHONS">HACKATHONS</button>
+              <button type="button" class="filter-btn" data-gfilter="PROJECTS">PROJECTS</button>
+              <button type="button" class="filter-btn" data-gfilter="CERTIFICATIONS">CERTS</button>
+            </div>
+            <button type="button" class="sec-owner-shortcut" data-open-owner="linkedin">
+              + POST TO GALLERY 🔒
+            </button>
+          </div>
+        </div>
+
+        <div class="linkedin-grid" id="linkedin-list"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 06: CONTACT & OWNER ACCESS FOOTER -->
+    <footer id="contact" class="port-section footer-section">
+      <div class="section-shell">
+        <div class="footer-grid">
+          <div>
+            <div class="sec-kicker">05 // DIRECT UPLINK</div>
+            <h2 class="sec-title">Connect with Ujwal Kumar Sinha</h2>
+            <p class="sec-lead">
+              B.Tech Computer Science student at Rungta International Skills University. Open to software engineering, web development, Python, and AI collaborations.
+            </p>
+            <div class="footer-links">
+              <a href="mailto:ujjwalsinha510@gmail.com" class="btn-primary">ujjwalsinha510@gmail.com ↗</a>
+              <button type="button" id="footer-copy-email" class="btn-ghost">COPY EMAIL</button>
+              <a href="https://github.com/ujinex-510" target="_blank" rel="noopener noreferrer" class="btn-ghost">GITHUB ↗</a>
+              <a href="https://www.linkedin.com/in/ujjwal-sinha-803a1a428/" target="_blank" rel="noopener noreferrer" class="btn-ghost">LINKEDIN ↗</a>
+            </div>
+          </div>
+
+          <div class="owner-callout">
+            <div class="owner-callout-kicker">PROTECTED CONSOLE</div>
+            <h3>Owner Update Studio</h3>
+            <p>
+              Locked behind your personal passcode so only you can add or remove Hackathons, Projects, Certifications, and LinkedIn Gallery posts, or export updated JSON for deployment.
+            </p>
+            <button type="button" class="btn-red" data-open-owner="hackathons">
+              OPEN OWNER STUDIO 🔒
+            </button>
+          </div>
+        </div>
+
+        <div class="footer-meta">
+          <span>UJWAL KUMAR SINHA // SYS.01</span>
+          <span>DAV PUBLIC SCHOOL TITILAGARH · RUNGTA INT'L SKILLS UNIVERSITY</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Dark #1B1C1F Quick Spec Card / Drawer (from Hero Hotspots) -->
+  <div id="spec-backdrop" hidden></div>
+  <section id="spec-panel" role="dialog" aria-modal="true" aria-labelledby="spec-title" hidden>
+    <header class="spec-head">
+      <div class="spec-tabs" role="tablist" aria-label="Portfolio modules">
+        <button type="button" class="spec-tab" role="tab" data-panel="profile">01 PROFILE</button>
+        <button type="button" class="spec-tab" role="tab" data-panel="projects">02 PROJECTS</button>
+        <button type="button" class="spec-tab" role="tab" data-panel="hackathons">03 HACKATHONS</button>
+        <button type="button" class="spec-tab" role="tab" data-panel="certs">04 CERTS</button>
+        <button type="button" class="spec-tab" role="tab" data-panel="contact">05 CONTACT</button>
+      </div>
+      <button type="button" id="spec-close" aria-label="Close spec panel">ESC [×]</button>
+    </header>
+    <div class="spec-body" id="spec-body"></div>
+  </section>
+
+  <!-- Passcode-Locked Owner-Only Update Studio -->
+  <div id="owner-backdrop" hidden></div>
+  <section id="owner-modal" role="dialog" aria-modal="true" aria-labelledby="owner-title" hidden>
+    <header class="spec-head">
+      <div class="owner-head-left">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="owner-badge" id="owner-lock-badge">LOCKED // OWNER AUTH REQUIRED</span>
+      </div>
+      <button type="button" id="owner-close" aria-label="Close Owner Studio">ESC [×]</button>
+    </header>
+
+    <div class="owner-body" id="owner-body">
+      <!-- Auth Gate View -->
+      <div id="owner-auth-view">
+        <div class="spec-kicker">AUTHENTICATION // SHA-256 VERIFIED</div>
+        <h2 class="spec-title" id="owner-title">Owner Update Studio</h2>
+        <p class="spec-lead">
+          Enter your personal owner passcode to add or edit Hackathons, Projects, Certifications, and LinkedIn Gallery posts.
+        </p>
+        <form id="owner-auth-form" class="owner-form">
+          <label class="field-label" for="owner-pass-input">OWNER PASSCODE</label>
+          <div class="auth-row">
+            <input
+              id="owner-pass-input"
+              type="password"
+              class="hud-input"
+              placeholder="Enter passcode..."
+              autocomplete="current-password"
+              required
+            >
+            <button type="submit" class="btn-red">UNLOCK STUDIO</button>
+          </div>
+          <p class="auth-hint" id="owner-auth-msg"></p>
+        </form>
+      </div>
+
+      <!-- Unlocked CMS Workspace -->
+      <div id="owner-cms-view" hidden>
+        <div class="cms-top">
+          <div>
+            <div class="spec-kicker">AUTHENTICATED // LIVE PORTFOLIO CMS</div>
+            <h2 class="spec-title">Manage Your Portfolio Data</h2>
+          </div>
+          <div class="cms-global-actions">
+            <button type="button" id="export-json-btn" class="spec-action">EXPORT JSON ⤓</button>
+            <button type="button" id="reset-data-btn" class="spec-action">RESET DEFAULTS</button>
+            <button type="button" id="owner-logout-btn" class="spec-action">LOCK 🔒</button>
+          </div>
+        </div>
+
+        <div class="cms-tabs" role="tablist">
+          <button type="button" class="spec-tab is-active" data-cms-tab="hackathons">+ HACKATHONS</button>
+          <button type="button" class="spec-tab" data-cms-tab="projects">+ PROJECTS</button>
+          <button type="button" class="spec-tab" data-cms-tab="certs">+ CERTS</button>
+          <button type="button" class="spec-tab" data-cms-tab="linkedin">+ LINKEDIN POST</button>
+          <button type="button" class="spec-tab" data-cms-tab="security">SECURITY</button>
+        </div>
+
+        <div id="cms-pane" class="cms-pane"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Certificate / Gallery Full-View Lightbox -->
+  <div id="cert-lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+    <div class="lb-card">
+      <div class="lb-head">
+        <div>
+          <div class="lb-eyebrow" id="lb-eyebrow">VERIFIED CREDENTIAL</div>
+          <h2 class="lb-title" id="lb-title">Preview</h2>
+        </div>
+        <div class="lb-actions">
+          <a id="lb-verify" href="#" target="_blank" rel="noopener noreferrer" class="lb-verify-btn">
+            OPEN SOURCE ↗
+          </a>
+          <button type="button" id="lb-close" aria-label="Close preview">CLOSE [×]</button>
+        </div>
+      </div>
+      <div class="lb-img-wrap">
+        <img id="lb-img" src="" alt="Preview">
+      </div>
+    </div>
+  </div>
+
+  <script src="contours.js"></script>
+  <script src="portfolio-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
