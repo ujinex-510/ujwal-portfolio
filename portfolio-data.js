@@ -63,7 +63,7 @@ window.DEFAULT_PORTFOLIO_DATA = {
       tags: ['GITHUB', 'INVENTORY', 'DEPLOYED'],
       actionLabel: 'OPEN REPO ↗',
       actionType: 'link',
-      actionTarget: 'https://github.com/ujinex-510'
+      actionTarget: 'https://github.com/ujinex-510/01_Inventory-Management-System_RU-26-00109_1O_Ujwal-Kumar-Sinha'
     },
     {
       id: 'w-agent',
@@ -97,7 +97,7 @@ window.DEFAULT_PORTFOLIO_DATA = {
       status: 'DEPLOYED ON GITHUB',
       stack: 'GitHub · Web / Stock Operations',
       description: 'Structured inventory tracking and stock-operations application built and published to GitHub for reliable item cataloging and workflow management.',
-      url: 'https://github.com/ujinex-510'
+      url: 'https://github.com/ujinex-510/01_Inventory-Management-System_RU-26-00109_1O_Ujwal-Kumar-Sinha'
     }
   ],
   hackathons: [
