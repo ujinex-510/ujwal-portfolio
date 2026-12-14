@@ -1131,9 +1131,14 @@ a {
 
 .li-embed-frame {
   width: 100%;
-  height: 260px;
+  height: 360px;
   border: 0;
   background: #FFFFFF;
+}
+
+.li-media.has-embed {
+  aspect-ratio: auto;
+  height: 360px;
 }
 
 .linkedin-grid {
@@ -1719,6 +1724,26 @@ a {
   font-family: var(--font-mono);
   font-size: 11px;
   color: #FF7A85;
+}
+
+.cms-status {
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  background: rgba(203, 215, 215, 0.12);
+  border-left: 3px solid var(--red);
+  color: #FFFFFF;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cms-status.is-error {
+  background: rgba(224, 49, 63, 0.2);
+  color: #FFB3BA;
 }
 
 /* Lightbox */

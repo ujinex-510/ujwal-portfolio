@@ -4,6 +4,8 @@
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STORAGE_KEY = 'ujwal_portfolio_v2';
   const PASS_HASH_KEY = 'ujwal_owner_hash_v1';
+  const GH_TOKEN_KEY = 'ujwal_gh_token_v1';
+  const GH_REPO = 'ujinex-510/ujwal-portfolio';
   // Default SHA-256 of "UJINEX-510"
   const DEFAULT_PASS_HASH = '361b723911e7ea8492e13856e71151c751889b910835a202989e081cee528e0a';
 
@@ -22,14 +24,25 @@
     return JSON.parse(JSON.stringify(window.DEFAULT_PORTFOLIO_DATA));
   }
 
+  function normalizeData(raw) {
+    const base = cloneDefault();
+    const merged = { ...base, ...(raw && typeof raw === 'object' ? raw : {}) };
+    if (!Array.isArray(merged.education)) merged.education = base.education;
+    if (!Array.isArray(merged.wardrobe)) merged.wardrobe = base.wardrobe;
+    if (!Array.isArray(merged.projects)) merged.projects = base.projects;
+    if (!Array.isArray(merged.hackathons)) merged.hackathons = base.hackathons;
+    if (!Array.isArray(merged.certifications)) merged.certifications = base.certifications;
+    if (!Array.isArray(merged.galleryItems)) {
+      merged.galleryItems = Array.isArray(merged.linkedinPosts) ? merged.linkedinPosts : base.galleryItems;
+    }
+    return merged;
+  }
+
   let portfolioData = cloneDefault();
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed && typeof parsed === 'object') {
-        portfolioData = { ...cloneDefault(), ...parsed };
-      }
+      portfolioData = normalizeData(JSON.parse(saved));
     }
   } catch (_) {}
 
@@ -39,7 +52,7 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (json && typeof json === 'object') {
-          portfolioData = { ...cloneDefault(), ...json };
+          portfolioData = normalizeData(json);
           renderAllSections();
           syncLinkedInFeed();
         }
@@ -55,9 +68,28 @@
     if (val.includes('linkedin.com/embed/feed/update/')) return val;
     const urnMatch = val.match(/urn:li:(activity|share|ugcPost):\d+/i);
     if (urnMatch) return `https://www.linkedin.com/embed/feed/update/${urnMatch[0]}`;
-    const actMatch = val.match(/activity[:-](\d{10,})/i);
-    if (actMatch) return `https://www.linkedin.com/embed/feed/update/urn:li:activity:${actMatch[1]}`;
+    const actMatch = val.match(/(activity|share|ugcPost)[:-](\d{10,})/i);
+    if (actMatch) return `https://www.linkedin.com/embed/feed/update/urn:li:${actMatch[1].toLowerCase() === 'ugcpost' ? 'ugcPost' : actMatch[1].toLowerCase()}:${actMatch[2]}`;
     return '';
+  }
+
+  function parseRssXmlItems(xmlText) {
+    try {
+      const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+      const items = Array.from(doc.querySelectorAll('item, entry'));
+      return items.map((node) => {
+        const title = node.querySelector('title')?.textContent?.trim() || 'LinkedIn Update';
+        const linkEl = node.querySelector('link');
+        const url = linkEl?.getAttribute('href') || linkEl?.textContent?.trim() || '';
+        const date = node.querySelector('pubDate, published, updated')?.textContent?.trim() || 'LINKEDIN SYNC';
+        const rawDesc = node.querySelector('description, summary, content')?.textContent || '';
+        const excerpt = rawDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
+        const enc = node.querySelector('enclosure[url], media\\:content[url]')?.getAttribute('url') || '';
+        return { title, url, date, excerpt, image: enc };
+      });
+    } catch (_) {
+      return [];
+    }
   }
 
   function syncLinkedInFeed() {
@@ -65,16 +97,56 @@
     const statusEl = document.getElementById('linkedin-sync-status');
     if (!syncUrl) {
       if (statusEl) {
-        statusEl.innerHTML = 'Linked to <strong>linkedin.com/in/ujjwal-sinha-803a1a428</strong> — paste any LinkedIn post URL in Owner Studio to embed it live, or connect an automated JSON feed in Sync Settings.';
+        statusEl.innerHTML = 'Linked to <strong>linkedin.com/in/ujjwal-sinha-803a1a428</strong> — paste any LinkedIn post URL in Owner Studio to embed it live, or connect an automated RSS/JSON feed in Sync Settings.';
       }
-      return;
+      return { ok: true, msg: '' };
     }
+
+    // If user pasted an individual LinkedIn post URL into Sync Settings, embed it directly!
+    const directEmbed = toLinkedInEmbedUrl(syncUrl);
+    if (directEmbed) {
+      const exists = portfolioData.galleryItems.some((x) => x.postUrl === syncUrl || x.embedUrl === directEmbed);
+      if (!exists) {
+        portfolioData.galleryItems.unshift({
+          id: 'gal-' + Date.now(),
+          category: 'HACKATHONS',
+          date: 'LINKEDIN POST',
+          title: 'LinkedIn Post Dispatch',
+          excerpt: 'Embedded directly from LinkedIn.',
+          tags: ['#LinkedIn'],
+          image: '',
+          embedUrl: directEmbed,
+          postUrl: syncUrl
+        });
+        saveData();
+      }
+      if (statusEl) statusEl.textContent = 'LinkedIn post URL embedded in Gallery ✓';
+      return Promise.resolve({ ok: true, msg: 'LinkedIn post URL embedded directly in Gallery ✓' });
+    }
+
+    // Detect raw LinkedIn profile URL (which browsers cannot scrape directly due to LinkedIn auth/CORS)
+    if (/^https?:\/\/(www\.)?linkedin\.com\//i.test(syncUrl)) {
+      const msg = 'LinkedIn blocks direct browser scraping of profile pages. Paste a Make/Zapier/RSS.app JSON/RSS feed URL here, OR paste a specific LinkedIn post URL in "+ MEMORY / GALLERY".';
+      if (statusEl) statusEl.textContent = msg;
+      return Promise.resolve({ ok: false, msg });
+    }
+
     if (statusEl) statusEl.textContent = 'Syncing LinkedIn feed...';
-    fetch(syncUrl)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((feed) => {
-        const rows = Array.isArray(feed) ? feed : (Array.isArray(feed?.items) ? feed.items : []);
-        if (!rows.length) return;
+    return fetch(syncUrl)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const text = await r.text();
+        const trimmed = text.trim();
+        if (trimmed.startsWith('<')) return parseRssXmlItems(trimmed);
+        const json = JSON.parse(trimmed);
+        return Array.isArray(json) ? json : (Array.isArray(json?.items) ? json.items : []);
+      })
+      .then((rows) => {
+        if (!rows.length) {
+          const msg = 'Feed reached, but 0 posts were returned.';
+          if (statusEl) statusEl.textContent = msg;
+          return { ok: true, msg };
+        }
         const existingUrls = new Set(portfolioData.galleryItems.map((x) => x.postUrl));
         let added = 0;
         rows.forEach((item, i) => {
@@ -84,7 +156,7 @@
           portfolioData.galleryItems.unshift({
             id: 'sync-' + Date.now() + '-' + i,
             category: 'MEMORIES',
-            date: item.date || item.pubDate || 'LINKEDIN SYNC',
+            date: String(item.date || item.pubDate || 'LINKEDIN SYNC').slice(0, 24),
             title: item.title || 'LinkedIn Update',
             excerpt: item.excerpt || item.description || item.content || '',
             tags: Array.isArray(item.tags) ? item.tags : ['#LinkedIn'],
@@ -95,18 +167,27 @@
           added++;
         });
         if (added > 0) saveData();
-        if (statusEl) statusEl.textContent = `Auto-sync active (${rows.length} feed items checked, ${added} new).`;
+        const msg = `Auto-sync active (${rows.length} feed items checked, ${added} new).`;
+        if (statusEl) statusEl.textContent = msg;
+        return { ok: true, msg };
       })
       .catch(() => {
-        if (statusEl) statusEl.textContent = 'Auto-sync feed could not be reached from this browser (check CORS/URL in Sync Settings).';
+        const msg = 'Feed could not be fetched from browser (check that the URL returns CORS-enabled JSON or RSS XML).';
+        if (statusEl) statusEl.textContent = msg;
+        return { ok: false, msg };
       });
   }
 
+  let lastSaveError = '';
   function saveData() {
+    lastSaveError = '';
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolioData));
-    } catch (_) {}
+    } catch (err) {
+      lastSaveError = 'Browser storage is full — photo may be too large to persist across reloads. Use "PUBLISH TO GITHUB ↑" or "EXPORT JSON ⤓" to save permanently.';
+    }
     renderAllSections();
+    return !lastSaveError;
   }
 
   function esc(str) {
@@ -807,7 +888,7 @@
 
       return `
         <article class="li-card">
-          <div class="li-media">
+          <div class="li-media ${embedSrc ? 'has-embed' : ''}">
             ${mediaHtml}
           </div>
           <div class="li-body">
@@ -1064,6 +1145,7 @@
 
   function openOwnerModal(tab) {
     if (tab) activeCmsTab = tab;
+    setCmsNotice('');
     ownerBackdrop.hidden = false;
     ownerModal.hidden = false;
     syncOwnerView();
@@ -1128,32 +1210,115 @@
     localStorage.removeItem(STORAGE_KEY);
     portfolioData = cloneDefault();
     renderAllSections();
+    setCmsNotice('Reset to default portfolio data ✓');
     renderCmsTab();
   });
 
   document.querySelectorAll('[data-cms-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       activeCmsTab = tab.dataset.cmsTab;
+      setCmsNotice('');
       document.querySelectorAll('[data-cms-tab]').forEach((t) => t.classList.toggle('is-active', t === tab));
       renderCmsTab();
     });
   });
 
-  function readFileAsDataUrl(file) {
+  function compressImageFile(file, maxDim = 1200, quality = 0.82) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
       reader.onerror = reject;
+      reader.onload = () => {
+        const rawUrl = String(reader.result || '');
+        const img = new Image();
+        img.onerror = () => resolve(rawUrl);
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(c.toDataURL('image/jpeg', quality));
+          } catch (_) {
+            resolve(rawUrl);
+          }
+        };
+        img.src = rawUrl;
+      };
       reader.readAsDataURL(file);
     });
   }
+
+  let cmsNotice = null;
+  function setCmsNotice(text, isError = false, jumpSelector = '') {
+    cmsNotice = text ? { text, isError, jumpSelector } : null;
+  }
+
+  async function publishToGitHub() {
+    let token = localStorage.getItem(GH_TOKEN_KEY) || '';
+    if (!token) {
+      setCmsNotice('Save a GitHub Fine-Grained Token (Contents: Read & Write on ujinex-510/ujwal-portfolio) in "LINKEDIN SYNC & SECURITY" first, or use EXPORT JSON ⤓.', true);
+      activeCmsTab = 'sync';
+      renderCmsTab();
+      return;
+    }
+    setCmsNotice('Publishing portfolio-data.json to GitHub...');
+    renderCmsTab();
+    try {
+      const apiUrl = `https://api.github.com/repos/${GH_REPO}/contents/portfolio-data.json`;
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`
+      };
+      const getRes = await fetch(apiUrl, { headers });
+      let sha = undefined;
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        sha = meta.sha;
+      } else if (getRes.status === 401 || getRes.status === 403) {
+        throw new Error('GitHub token rejected (check Contents: Read & Write permission).');
+      }
+      const jsonStr = JSON.stringify(portfolioData, null, 2);
+      const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: 'Update portfolio-data.json from Owner Studio',
+          content: b64,
+          branch: 'main',
+          ...(sha ? { sha } : {})
+        })
+      });
+      if (!putRes.ok) {
+        const errBody = await putRes.json().catch(() => ({}));
+        throw new Error(errBody.message || `GitHub API error ${putRes.status}`);
+      }
+      setCmsNotice('Published to GitHub main branch ✓ (GitHub Pages updates in ~1 min).');
+    } catch (err) {
+      setCmsNotice(err.message || 'Failed to publish to GitHub.', true);
+    }
+    renderCmsTab();
+  }
+
+  document.getElementById('publish-github-btn')?.addEventListener('click', publishToGitHub);
 
   function renderCmsTab() {
     if (!cmsPane) return;
     document.querySelectorAll('[data-cms-tab]').forEach((t) => t.classList.toggle('is-active', t.dataset.cmsTab === activeCmsTab));
 
+    const noticeHtml = cmsNotice ? `
+      <div class="cms-status ${cmsNotice.isError ? 'is-error' : ''}">
+        <span>${esc(cmsNotice.text)}</span>
+        ${cmsNotice.jumpSelector ? `<button type="button" class="spec-action" data-cms-jump="${esc(cmsNotice.jumpSelector)}">VIEW ON PAGE ↓</button>` : ''}
+      </div>
+    ` : '';
+
     if (activeCmsTab === 'hackathons') {
-      cmsPane.innerHTML = `
+      cmsPane.innerHTML = `${noticeHtml}
         <form id="cms-add-hack" class="cms-form">
           <div class="cms-grid-2">
             <div><label class="field-label">HACKATHON NAME</label><input class="hud-input" name="title" placeholder="e.g. Google Solution Challenge" required></div>
@@ -1177,6 +1342,7 @@
       document.getElementById('cms-add-hack').addEventListener('submit', (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
+        if (!Array.isArray(portfolioData.hackathons)) portfolioData.hackathons = [];
         portfolioData.hackathons.unshift({
           id: 'hck-' + Date.now(),
           title: fd.get('title'),
@@ -1184,11 +1350,12 @@
           date: fd.get('date'),
           description: fd.get('description')
         });
-        saveData();
+        const ok = saveData();
+        setCmsNotice(ok ? 'Hackathon added ✓' : lastSaveError, !ok, '#hackathons');
         renderCmsTab();
       });
     } else if (activeCmsTab === 'projects') {
-      cmsPane.innerHTML = `
+      cmsPane.innerHTML = `${noticeHtml}
         <form id="cms-add-proj" class="cms-form">
           <div class="cms-grid-2">
             <div><label class="field-label">PROJECT TITLE</label><input class="hud-input" name="title" placeholder="e.g. AI Study Assistant" required></div>
@@ -1213,6 +1380,7 @@
       document.getElementById('cms-add-proj').addEventListener('submit', (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
+        if (!Array.isArray(portfolioData.projects)) portfolioData.projects = [];
         portfolioData.projects.unshift({
           id: 'prj-' + Date.now(),
           title: fd.get('title'),
@@ -1221,11 +1389,12 @@
           url: fd.get('url'),
           description: fd.get('description')
         });
-        saveData();
+        const ok = saveData();
+        setCmsNotice(ok ? 'Project added ✓' : lastSaveError, !ok, '#dossier');
         renderCmsTab();
       });
     } else if (activeCmsTab === 'certs') {
-      cmsPane.innerHTML = `
+      cmsPane.innerHTML = `${noticeHtml}
         <form id="cms-add-cert" class="cms-form">
           <div class="cms-grid-2">
             <div><label class="field-label">CERTIFICATE TITLE</label><input class="hud-input" name="title" placeholder="e.g. AWS Cloud Practitioner" required></div>
@@ -1255,7 +1424,8 @@
         const fd = new FormData(e.target);
         const file = fd.get('imageFile');
         let imgUrl = '';
-        if (file && file.size > 0) imgUrl = await readFileAsDataUrl(file);
+        if (file && file.size > 0) imgUrl = await compressImageFile(file);
+        if (!Array.isArray(portfolioData.certifications)) portfolioData.certifications = [];
         portfolioData.certifications.unshift({
           id: 'cert-' + Date.now(),
           title: fd.get('title'),
@@ -1265,12 +1435,14 @@
           verifyUrl: fd.get('verifyUrl'),
           image: imgUrl
         });
-        saveData();
+        const ok = saveData();
+        setCmsNotice(ok ? 'Certification added ✓' : lastSaveError, !ok, '#dossier');
         renderCmsTab();
       });
     } else if (activeCmsTab === 'gallery') {
-      const items = portfolioData.galleryItems || [];
-      cmsPane.innerHTML = `
+      if (!Array.isArray(portfolioData.galleryItems)) portfolioData.galleryItems = [];
+      const items = portfolioData.galleryItems;
+      cmsPane.innerHTML = `${noticeHtml}
         <form id="cms-add-gal" class="cms-form">
           <div class="cms-grid-2">
             <div><label class="field-label">MEMORY / POST TITLE</label><input class="hud-input" name="title" placeholder="e.g. Winning Moment at Hackathon" required></div>
@@ -1291,7 +1463,7 @@
           <div><label class="field-label">STORY / MEMORY CAPTION</label><textarea class="hud-textarea" name="excerpt" rows="2" placeholder="Write what made this moment memorable..." required></textarea></div>
           <div class="cms-grid-2">
             <div><label class="field-label">TAGS (COMMA SEPARATED)</label><input class="hud-input" name="tags" placeholder="#Memory, #Campus, #Hackathon"></div>
-            <div><label class="field-label">UPLOAD PHOTO (OPTIONAL)</label><input class="hud-input" type="file" name="imageFile" accept="image/*"></div>
+            <div><label class="field-label">UPLOAD PHOTO (AUTO-COMPRESSED)</label><input class="hud-input" type="file" name="imageFile" accept="image/*"></div>
           </div>
           <button type="submit" class="btn-red">+ ADD TO GALLERY</button>
         </form>
@@ -1309,7 +1481,7 @@
         const fd = new FormData(e.target);
         const file = fd.get('imageFile');
         let imgUrl = '';
-        if (file && file.size > 0) imgUrl = await readFileAsDataUrl(file);
+        if (file && file.size > 0) imgUrl = await compressImageFile(file);
         const rawTags = String(fd.get('tags') || '');
         const tags = rawTags
           .split(',')
@@ -1317,6 +1489,8 @@
           .filter(Boolean)
           .map((t) => (t.startsWith('#') ? t : `#${t}`));
         const postUrl = String(fd.get('postUrl') || '').trim();
+        activeGalleryFilter = 'ALL';
+        document.querySelectorAll('[data-gfilter]').forEach((b) => b.classList.toggle('is-active', b.dataset.gfilter === 'ALL'));
         portfolioData.galleryItems.unshift({
           id: 'gal-' + Date.now(),
           category: fd.get('category'),
@@ -1328,21 +1502,35 @@
           embedUrl: toLinkedInEmbedUrl(postUrl),
           postUrl
         });
-        saveData();
+        const ok = saveData();
+        setCmsNotice(ok ? 'Memory added to Gallery ✓' : lastSaveError, !ok, '#gallery');
         renderCmsTab();
       });
     } else if (activeCmsTab === 'sync') {
-      cmsPane.innerHTML = `
+      const savedToken = localStorage.getItem(GH_TOKEN_KEY) || '';
+      cmsPane.innerHTML = `${noticeHtml}
         <form id="cms-sync-form" class="cms-form">
           <div class="spec-kicker">AUTOMATIC LINKEDIN FEED BRIDGE</div>
           <p class="spec-card-sub">
-            LinkedIn blocks unauthenticated browser scraping of personal profiles. To pull new LinkedIn posts automatically into your Gallery, connect a Make / Zapier / n8n / RSS-to-JSON webhook URL below, OR paste any LinkedIn post URL inside the <strong>+ MEMORY / GALLERY</strong> tab to embed it natively.
+            LinkedIn blocks direct unauthenticated browser scraping of personal profiles (<code>linkedin.com/in/...</code>). To auto-import new LinkedIn posts, paste a <strong>Make / Zapier / n8n / RSS.app JSON or RSS feed URL</strong> below, OR paste any single <strong>LinkedIn Post URL</strong> directly to embed it in your Gallery.
           </p>
           <div>
-            <label class="field-label">EXTERNAL LINKEDIN JSON FEED URL (CORS-ENABLED)</label>
-            <input class="hud-input" name="syncUrl" value="${esc(portfolioData.linkedinSyncUrl || '')}" placeholder="https://your-feed-endpoint.example/linkedin.json">
+            <label class="field-label">LINKEDIN JSON / RSS FEED URL OR POST URL</label>
+            <input class="hud-input" name="syncUrl" value="${esc(portfolioData.linkedinSyncUrl || '')}" placeholder="https://rss.app/feeds/...json or https://www.linkedin.com/posts/...">
           </div>
           <button type="submit" class="btn-red">SAVE &amp; SYNC NOW</button>
+        </form>
+        <hr style="border:0;border-top:1px solid rgba(233,234,236,0.12);width:100%;">
+        <form id="cms-gh-form" class="cms-form">
+          <div class="spec-kicker">ONE-CLICK GITHUB AUTO-PUBLISH</div>
+          <p class="spec-card-sub">
+            Optional: save a GitHub Fine-Grained Token (with <strong>Contents: Read &amp; Write</strong> on <code>${GH_REPO}</code>) in this browser so <strong>PUBLISH TO GITHUB ↑</strong> pushes your new Gallery memories, Hackathons, Projects &amp; Certs live to GitHub Pages automatically.
+          </p>
+          <div>
+            <label class="field-label">GITHUB PERSONAL ACCESS TOKEN (LOCAL BROWSER ONLY)</label>
+            <input class="hud-input" type="password" name="ghToken" value="${esc(savedToken)}" placeholder="github_pat_...">
+          </div>
+          <button type="submit" class="btn-red">SAVE GITHUB TOKEN</button>
         </form>
         <hr style="border:0;border-top:1px solid rgba(233,234,236,0.12);width:100%;">
         <form id="cms-change-pass" class="cms-form">
@@ -1353,12 +1541,24 @@
           <p class="auth-hint" id="pass-update-msg"></p>
         </form>
       `;
-      document.getElementById('cms-sync-form').addEventListener('submit', (e) => {
+      document.getElementById('cms-sync-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
         portfolioData.linkedinSyncUrl = String(fd.get('syncUrl') || '').trim();
         saveData();
-        syncLinkedInFeed();
+        const res = await syncLinkedInFeed();
+        if (res && res.msg) setCmsNotice(res.msg, !res.ok, '#gallery');
+        else setCmsNotice('Sync settings saved ✓');
+        renderCmsTab();
+      });
+      document.getElementById('cms-gh-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const tok = String(fd.get('ghToken') || '').trim();
+        if (tok) localStorage.setItem(GH_TOKEN_KEY, tok);
+        else localStorage.removeItem(GH_TOKEN_KEY);
+        setCmsNotice(tok ? 'GitHub token saved in this browser ✓ Click "PUBLISH TO GITHUB ↑" anytime.' : 'GitHub token cleared.');
+        renderCmsTab();
       });
       document.getElementById('cms-change-pass').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1372,12 +1572,21 @@
       });
     }
 
+    cmsPane.querySelectorAll('[data-cms-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sel = btn.dataset.cmsJump;
+        closeOwnerModal();
+        document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
     cmsPane.querySelectorAll('[data-del-type]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.delType;
         const id = btn.dataset.delId;
         portfolioData[key] = portfolioData[key].filter((item) => item.id !== id);
         saveData();
+        setCmsNotice('Item removed ✓');
         renderCmsTab();
       });
     });
